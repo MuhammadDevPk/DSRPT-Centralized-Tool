@@ -27,5 +27,13 @@ if (!class_exists(App\Console\ConsoleKernel::class)) {
     exit(1);
 }
 
-$kernel = App\Console\ConsoleKernel::boot(dirname(__DIR__));
-exit($kernel->run($argv));
+try {
+    $kernel = App\Console\ConsoleKernel::boot(dirname(__DIR__));
+    exit($kernel->run($argv));
+} catch (App\Exceptions\AppException $e) {
+    fwrite(STDERR, sprintf("[%s] %s\n", $e->errorCode(), $e->publicMessage()));
+    exit(1);
+} catch (Throwable $e) {
+    fwrite(STDERR, sprintf("[CONSOLE_ERROR] %s\n", $e->getMessage()));
+    exit(1);
+}
