@@ -1,0 +1,26 @@
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies
+/vendor/
+
+# Runtime SQLite WAL state & redacted logs (keep .gitkeep only)
+/storage/data/*.sqlite
+/storage/data/*.sqlite-wal
+/storage/data/*.sqlite-shm
+/storage/data/*.lock
+/storage/logs/*.log
+/storage/logs/*.jsonl
+
+# Tooling Caches
+/.phpunit.result.cache
+/.phpstan.cache
+/.php-cs-fixer.cache
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/

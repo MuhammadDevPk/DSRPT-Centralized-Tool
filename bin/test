@@ -1,0 +1,104 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+set_error_handler(static function (int $severity, string $message, string $file, int $line): never {
+    throw new ErrorException($message, 0, $severity, $file, $line);
+});
+
+$rootDir = dirname(__DIR__);
+require_once $rootDir . '/bootstrap/autoload.php';
+
+if (class_exists(PHPUnit\TextUI\Application::class)) {
+    restore_error_handler();
+    $application = new PHPUnit\TextUI\Application();
+    exit($application->run(['phpunit']));
+}
+
+if (!class_exists(PHPUnit\Framework\TestCase::class)) {
+    require_once $rootDir . '/tests/PhpUnitShim.php';
+}
+
+if (!class_exists(Tests\TestCase::class)) {
+    spl_autoload_register(static function (string $class) use ($rootDir): void {
+        if (!str_starts_with($class, 'Tests\\')) {
+            return;
+        }
+
+        $relative = substr($class, strlen('Tests\\'));
+        $file = $rootDir . '/tests/' . str_replace('\\', DIRECTORY_SEPARATOR, $relative) . '.php';
+        if (is_file($file)) {
+            require_once $file;
+        }
+    });
+}
+
+$suites = ['Unit', 'Feature', 'Security'];
+$testsRoot = $rootDir . '/tests';
+$totalTests = 0;
+$totalAssertions = 0;
+$failures = [];
+
+foreach ($suites as $suite) {
+    $suiteDir = $testsRoot . '/' . $suite;
+    if (!is_dir($suiteDir)) {
+        continue;
+    }
+
+    $entries = scandir($suiteDir);
+    if ($entries === false) {
+        continue;
+    }
+
+    foreach ($entries as $entry) {
+        if (!str_ends_with($entry, 'Test.php')) {
+            continue;
+        }
+
+        $file = $suiteDir . '/' . $entry;
+        if (!is_file($file)) {
+            continue;
+        }
+
+        $className = sprintf('Tests\\%s\\%s', $suite, basename($entry, '.php'));
+        if (!class_exists($className)) {
+            require_once $file;
+        }
+
+        $reflection = new ReflectionClass($className);
+        if ($reflection->isAbstract()) {
+            continue;
+        }
+
+        if (!$reflection->hasMethod('runTestMethod')) {
+            throw new RuntimeException('Native runner requires Tests/PhpUnitShim.php; use vendor/bin/phpunit when PHPUnit is installed.');
+        }
+
+        foreach ($reflection->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+            if ($method->isStatic() || !str_starts_with($method->getName(), 'test')) {
+                continue;
+            }
+
+            $totalTests++;
+            $instance = $reflection->newInstance();
+
+            try {
+                /** @var int $count */
+                $count = $instance->runTestMethod($method->getName());
+                $totalAssertions += $count;
+                fwrite(STDOUT, sprintf("  PASS  %s::%s\n", $className, $method->getName()));
+            } catch (Throwable $e) {
+                $failures[] = sprintf('%s::%s — %s', $className, $method->getName(), $e->getMessage());
+                fwrite(STDOUT, sprintf("  FAIL  %s::%s\n        %s\n", $className, $method->getName(), $e->getMessage()));
+            }
+        }
+    }
+}
+
+fwrite(STDOUT, sprintf("\nTests: %d | Assertions: %d | Failures: %d\n", $totalTests, $totalAssertions, count($failures)));
+exit($totalTests > 0 && $failures === [] ? 0 : 1);

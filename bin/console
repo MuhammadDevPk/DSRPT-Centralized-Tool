@@ -1,0 +1,31 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    exit(1);
+}
+
+require_once dirname(__DIR__) . '/bootstrap/autoload.php';
+
+if (!class_exists(App\Console\ConsoleKernel::class)) {
+    $command = $argv[1] ?? null;
+    if ($command === null || in_array($command, ['list', 'help', '-h', '--help'], true)) {
+        fwrite(
+            STDOUT,
+            "DSRPT Ops Control Room CLI (Phase 1 foundation active).\n"
+            . "Operational commands (migrate, seed, reset, privacy:prune, verify:rules) register in Phases 2-10.\n",
+        );
+        exit(0);
+    }
+
+    fwrite(
+        STDERR,
+        sprintf("Command \"%s\" is not yet implemented (Phase 1 foundation active; registers in Phases 2-10).\n", (string) $command),
+    );
+    exit(1);
+}
+
+$kernel = App\Console\ConsoleKernel::boot(dirname(__DIR__));
+exit($kernel->run($argv));

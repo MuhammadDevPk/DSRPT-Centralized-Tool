@@ -1,0 +1,16 @@
+parameters:
+    level: 8
+    phpVersion: 80300
+    paths:
+        - app
+        - bootstrap
+        - config
+        - database
+        - public
+        - routes
+        - tests
+    excludePaths:
+        - tests/PhpUnitShim.php
+    checkExplicitMixed: true
+    reportUnmatchedIgnoredErrors: true
+    treatPhpDocTypesAsCertain: true

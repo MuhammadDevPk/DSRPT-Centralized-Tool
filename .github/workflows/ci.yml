@@ -1,0 +1,59 @@
+name: DSRPT Ops Blueprint CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php-version: ['8.3', '8.4', '8.5']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP ${{ matrix.php-version }}
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php-version }}
+          extensions: pdo_sqlite, json, mbstring, openssl
+          coverage: none
+
+      - name: Native PHP syntax lint
+        run: |
+          set -e
+          for d in app bootstrap config database public resources routes tests; do
+            if [ -d "$d" ]; then
+              find "$d" -type f -name '*.php' -exec php -l {} +
+            fi
+          done
+          php -l bin/console
+          php -l bin/test
+
+      - name: Run zero-dependency test suite
+        run: php bin/test
+
+      - name: Install Composer dev tools
+        run: composer install --no-interaction --prefer-dist
+
+      - name: PHPStan static analysis (Level 8)
+        run: vendor/bin/phpstan analyse --memory-limit=512M
+
+      - name: PER Coding Style check
+        run: vendor/bin/php-cs-fixer fix --dry-run --diff
+
+      - name: PHPUnit test suite
+        run: vendor/bin/phpunit
+
+      - name: Static architecture & DSGVO canary rule audit
+        run: |
+          if [ -f app/Console/Commands/VerifyRulesCommand.php ]; then
+            php bin/console migrate
+            php bin/console seed --fresh
+            php bin/console verify:rules
+          fi
