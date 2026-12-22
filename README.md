@@ -11,16 +11,18 @@ A standalone, **100% simulated Core PHP 8.x** interactive stabilization blueprin
 - **Finance Sheet + Apps Script:** Peer-reviewer honoraria & payment tracker
 - **Invoicing Web App**, **Netlify Paper-Check Tool**, **Editorial Reminder Script**, and **Crossref / DOI Metadata Check Script**
 
-## Local Quickstart (Zero External Dependencies — PHP 8.3–8.5)
+## Local Quickstart (No XAMPP / WAMP / Docker Needed — PHP 8.3–8.5)
+macOS / Linux / Windows PHP comes with its own built-in web server and SQLite WAL driver — zero Apache, MySQL, XAMPP, or Composer runtime dependencies required:
+
 ```bash
 cp .env.example .env
-php -l bootstrap/autoload.php
-php bin/test
-# Once Phase 2+ is built:
 php bin/console migrate
 php bin/console seed --fresh
+php bin/console verify:rules
+php bin/test
 php -d expose_php=0 -d display_errors=0 -S 127.0.0.1:8080 -t public public/index.php
 ```
+Then open `http://127.0.0.1:8080` in your browser (press `Ctrl+C` in the terminal to stop).
 
 ## Deploying on Laravel Forge (EU Server + HTTPS)
 This app is designed to deploy cleanly on **Laravel Forge** (Nginx + PHP-FPM 8.3+ + Let's Encrypt SSL) in under 2 minutes:

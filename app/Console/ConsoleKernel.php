@@ -9,6 +9,10 @@ use App\Console\Commands\MigrateCommand;
 use App\Console\Commands\PrivacyPruneCommand;
 use App\Console\Commands\ResetCommand;
 use App\Console\Commands\SeedCommand;
+use App\Console\Commands\VerifyRulesCommand;
+use App\Console\Rules\BudgetRuleChecker;
+use App\Console\Rules\SecurityViewRuleChecker;
+use App\Console\Rules\SyntaxRuleChecker;
 use App\Exceptions\AppException;
 use App\Repositories\Sqlite\MigrationRunner;
 use App\Repositories\Sqlite\SqliteAiGatewayRepository;
@@ -52,11 +56,20 @@ final class ConsoleKernel
         $seeder = new DsrptBaselineSeeder($connection, $config, $clock);
         $pruner = new RetentionPruner($connection, $config, $clock);
 
+        $scanner = new CanaryAuditScanner($connection, $clock, $config->string('app.paths.log_path'));
+
         return new self([
             new MigrateCommand($runner),
             new SeedCommand($seeder),
             self::buildResetCommand($connection, $config, $clock),
             new PrivacyPruneCommand($pruner),
+            new VerifyRulesCommand(
+                new SyntaxRuleChecker(),
+                new BudgetRuleChecker(),
+                new SecurityViewRuleChecker(),
+                $scanner,
+                $rootPath,
+            ),
         ]);
     }
 
