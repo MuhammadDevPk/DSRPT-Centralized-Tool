@@ -37,6 +37,7 @@ final readonly class DashboardService
         $gatewayState = $this->repos->aiGateway->getState($sessionKey);
         $since24h = $this->clock->minusDaysUtcIso(1);
         $roadmap = new RoadmapProvider();
+        $digest = (new WeeklyDigestService($this->repos, $this->workspace, $this->config, $this->clock))->build($sessionKey);
 
         return [
             'generated_at' => $this->clock->nowUtcIso(),
@@ -45,6 +46,7 @@ final readonly class DashboardService
             'services' => array_map(static fn (ServiceRecord $s): array => $s->toArray(), $services),
             'incidents' => array_map(static fn (IncidentRecord $i): array => $i->toArray(), $this->repos->incidents->recent($sessionKey, 10)),
             'alerts' => array_map(static fn (AlertRecord $a): array => $a->toArray(), $this->repos->alerts->recent($sessionKey, 12)),
+            'weekly_digest' => $digest->toArray(),
             'sentry_events' => array_map(static fn (SentryEventRecord $e): array => $e->toArray(), $this->repos->sentryEvents->recent($sessionKey, 10)),
             'ai_gateway' => [
                 'state' => $gatewayState->toArray(),
