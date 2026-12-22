@@ -23,16 +23,70 @@ final readonly class MigrationRunner
     public function migrate(): array
     {
         $files = $this->discoverMigrationFiles();
+        $pending = $this->pendingMigrationFiles($files);
+        if ($pending === []) {
+            return [];
+        }
+
         $this->ensureMigrationsTable();
         $executed = [];
 
-        foreach ($files as $filename) {
+        foreach ($pending as $filename) {
             if ($this->applyIfPending($filename)) {
                 $executed[] = $filename;
             }
         }
 
         return $executed;
+    }
+
+    /**
+     * Lock-free read-only fast path so steady-state HTTP requests avoid write locks.
+     *
+     * @param list<string> $files
+     * @return list<string>
+     */
+    private function pendingMigrationFiles(array $files): array
+    {
+        $applied = $this->readAppliedVersionsReadOnly();
+        if ($applied === null) {
+            return $files;
+        }
+
+        $pending = [];
+        foreach ($files as $filename) {
+            if (!isset($applied[$filename])) {
+                $pending[] = $filename;
+            }
+        }
+
+        return $pending;
+    }
+
+    /**
+     * @return array<string, true>|null
+     */
+    private function readAppliedVersionsReadOnly(): ?array
+    {
+        $pdo = $this->connection->pdo();
+        $tableStmt = $pdo->query("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'schema_migrations' LIMIT 1");
+        if ($tableStmt === false || $tableStmt->fetchColumn() === false) {
+            return null;
+        }
+
+        $stmt = $pdo->query('SELECT version FROM schema_migrations');
+        if ($stmt === false) {
+            return null;
+        }
+
+        $applied = [];
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $version) {
+            if (is_string($version)) {
+                $applied[$version] = true;
+            }
+        }
+
+        return $applied;
     }
 
     private function ensureMigrationsTable(): void
