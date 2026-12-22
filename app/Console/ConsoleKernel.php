@@ -7,11 +7,22 @@ namespace App\Console;
 use App\Console\Commands\CommandInterface;
 use App\Console\Commands\MigrateCommand;
 use App\Console\Commands\PrivacyPruneCommand;
+use App\Console\Commands\ResetCommand;
 use App\Console\Commands\SeedCommand;
 use App\Exceptions\AppException;
 use App\Repositories\Sqlite\MigrationRunner;
+use App\Repositories\Sqlite\SqliteAiGatewayRepository;
+use App\Repositories\Sqlite\SqliteAlertRepository;
 use App\Repositories\Sqlite\SqliteConnection;
+use App\Repositories\Sqlite\SqliteIncidentRepository;
+use App\Repositories\Sqlite\SqliteSentryEventRepository;
+use App\Repositories\Sqlite\SqliteServiceRepository;
+use App\Security\CanaryAuditScanner;
 use App\Security\RetentionPruner;
+use App\Services\ControlRoomRepositories;
+use App\Services\DashboardService;
+use App\Services\DemoWorkspaceGuard;
+use App\Services\SimulationResetService;
 use App\Support\Clock;
 use App\Support\Config;
 use Database\Seeders\DsrptBaselineSeeder;
@@ -44,6 +55,7 @@ final class ConsoleKernel
         return new self([
             new MigrateCommand($runner),
             new SeedCommand($seeder),
+            self::buildResetCommand($connection, $config, $clock),
             new PrivacyPruneCommand($pruner),
         ]);
     }
@@ -69,6 +81,27 @@ final class ConsoleKernel
         $args = array_values(array_slice($argv, 2));
 
         return $this->dispatch($command, $args);
+    }
+
+    private static function buildResetCommand(
+        SqliteConnection $connection,
+        Config $config,
+        Clock $clock,
+    ): ResetCommand {
+        $seeder = new DsrptBaselineSeeder($connection, $config, $clock);
+        $pruner = new RetentionPruner($connection, $config, $clock);
+        $repos = new ControlRoomRepositories(
+            new SqliteServiceRepository($connection),
+            new SqliteIncidentRepository($connection),
+            new SqliteAlertRepository($connection),
+            new SqliteSentryEventRepository($connection),
+            new SqliteAiGatewayRepository($connection),
+        );
+        $workspace = new DemoWorkspaceGuard($seeder, $pruner);
+        $scanner = new CanaryAuditScanner($connection, $clock, $config->string('app.paths.log_path'));
+        $dashboard = new DashboardService($repos, $workspace, $scanner, $config, $clock);
+
+        return new ResetCommand(new SimulationResetService($seeder, $pruner, $dashboard));
     }
 
     /**
