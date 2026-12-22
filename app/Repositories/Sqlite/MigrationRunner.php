@@ -98,7 +98,7 @@ final readonly class MigrationRunner
             throw new StorageException(sprintf('Migration file "%s" is empty or unreadable.', $filename));
         }
 
-        $appliedAt = $this->clock->nowIso();
+        $appliedAt = $this->clock->nowUtcIso();
 
         return $this->connection->transaction(static function (PDO $pdo) use ($sql, $filename, $appliedAt): bool {
             $check = $pdo->prepare('SELECT 1 FROM schema_migrations WHERE version = :version LIMIT 1');

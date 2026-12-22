@@ -6,10 +6,12 @@ namespace App\Console;
 
 use App\Console\Commands\CommandInterface;
 use App\Console\Commands\MigrateCommand;
+use App\Console\Commands\PrivacyPruneCommand;
 use App\Console\Commands\SeedCommand;
 use App\Exceptions\AppException;
 use App\Repositories\Sqlite\MigrationRunner;
 use App\Repositories\Sqlite\SqliteConnection;
+use App\Security\RetentionPruner;
 use App\Support\Clock;
 use App\Support\Config;
 use Database\Seeders\DsrptBaselineSeeder;
@@ -37,10 +39,12 @@ final class ConsoleKernel
         $connection = new SqliteConnection($config->string('app.paths.db_path'));
         $runner = new MigrationRunner($connection, $clock, $config->string('app.paths.migrations_path'));
         $seeder = new DsrptBaselineSeeder($connection, $config, $clock);
+        $pruner = new RetentionPruner($connection, $config, $clock);
 
         return new self([
             new MigrateCommand($runner),
             new SeedCommand($seeder),
+            new PrivacyPruneCommand($pruner),
         ]);
     }
 

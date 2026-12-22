@@ -35,7 +35,7 @@ final readonly class DsrptBaselineSeeder
             throw new DomainRuleException('Invalid demo session identifier.', 400, 'INVALID_SESSION_KEY');
         }
 
-        $nowIso = $this->clock->nowIso();
+        $nowIso = $this->clock->nowUtcIso();
 
         return $this->connection->transaction(function (PDO $pdo) use ($sessionKey, $fresh, $nowIso): bool {
             $this->assertSchemaReady($pdo);
@@ -130,7 +130,7 @@ final readonly class DsrptBaselineSeeder
             $sessionKey, 'INC-BASE-001', 'master-papers-sheet', IncidentSeverity::Info->value,
             IncidentStatus::Resolved->value, 'Baseline heartbeat & EU monitoring calibration verified',
             'All 8 DSRPT services checked; Master Sheet synced 304/304 papers in 42s.',
-            'Zero staff interruption', $this->clock->minusSecondsIso(7200), $this->clock->minusSecondsIso(6900),
+            'Zero staff interruption', $this->clock->minusSecondsUtcIso(7200), $this->clock->minusSecondsUtcIso(6900),
         ]);
     }
 
@@ -143,7 +143,7 @@ final readonly class DsrptBaselineSeeder
         )->execute([
             $sessionKey, 'baseline-calibration-check', 'master-papers-sheet', IncidentSeverity::Info->value,
             AlertChannel::MaintainerEmail->value, $maintainer,
-            'Baseline calibration green: 8/8 services healthy across EU monitors.', $this->clock->minusSecondsIso(6900),
+            'Baseline calibration green: 8/8 services healthy across EU monitors.', $this->clock->minusSecondsUtcIso(6900),
         ]);
     }
 
@@ -163,7 +163,7 @@ final readonly class DsrptBaselineSeeder
             $sessionKey, 'evt-eu-base-0001', 'ojs-backend', 'baseline_redactor_probe', 'de.sentry.io',
             'Dsrpt\\Monitoring\\RedactorSelfCheck',
             'Sentry Frankfurt before_send redactor online — zero PII or manuscript bodies transmitted.',
-            $ctx, DataTier::Tier1Operational->value, $this->clock->minusSecondsIso(3600),
+            $ctx, DataTier::Tier1Operational->value, $this->clock->minusSecondsUtcIso(3600),
         ]);
     }
 
@@ -203,7 +203,7 @@ final readonly class DsrptBaselineSeeder
             $stmt->execute([
                 $sessionKey, sprintf('req-eu-base-%04d', $index), (string) $toolId, $activeModel,
                 AiGatewayLogStatus::Ok->value, 360 + ($index * 25), $tokens, $cost, $region,
-                $this->clock->minusSecondsIso(900 * $index),
+                $this->clock->minusSecondsUtcIso(900 * $index),
             ]);
             $index++;
         }
