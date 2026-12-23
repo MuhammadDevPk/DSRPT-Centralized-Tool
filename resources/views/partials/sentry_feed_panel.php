@@ -11,24 +11,23 @@ $tablesScanned = is_int($dbAudit['tables_scanned'] ?? null) ? $dbAudit['tables_s
 $logBytes = is_int($dbAudit['log_bytes_scanned'] ?? null) ? $dbAudit['log_bytes_scanned'] : 0;
 $canaryMatches = is_int($dbAudit['canary_matches'] ?? null) ? $dbAudit['canary_matches'] : 0;
 ?>
-<section id="module-sentry" class="panel" aria-labelledby="heading-sentry">
-    <div class="panel-header">
+<section id="module-sentry" aria-labelledby="heading-sentry">
+    <div class="section-head-row">
         <div>
-            <p class="section-eyebrow">Module 3 · EU Sentry Frankfurt (de.sentry.io) + 3-Layer PII Redactor</p>
-            <h2 id="heading-sentry">Raw Error (Blocked) vs. Logged Payload (EU-Scrubbed)</h2>
-            <p class="panel-subtitle">
-                Every simulated crash passes through our real 3-layer <code>PiiRedactor</code> before persistence — stripping author emails, ORCIDs, double-blind reviewer identities, German IBANs, JWTs, and capping manuscript blobs at 256 bytes.
+            <h2 id="heading-sentry">EU Sentry Frankfurt (de.sentry.io)</h2>
+            <p class="section-sub">
+                Our 3-layer <code>PiiRedactor</code> strips author emails, ORCIDs, double-blind reviewer identities, German IBANs, JWTs, and caps manuscript blobs at 256 bytes before storage.
             </p>
         </div>
         <div class="action-bar" role="group" aria-label="Simulation 2 Sentry PII redaction triggers">
-            <button type="button" class="btn btn-secondary" data-action="sentry-trigger" data-scenario="ojs_reviewer_crash">
-                1. OJS Reviewer Conflict (Email + ORCID + Key)
+            <button type="button" class="btn btn-soft btn-sm" data-action="sentry-trigger" data-scenario="ojs_reviewer_crash">
+                1. OJS Reviewer Conflict
             </button>
-            <button type="button" class="btn btn-secondary" data-action="sentry-trigger" data-scenario="finance_iban_sync_error">
-                2. Finance Sheet Error (German IBAN + Phone)
+            <button type="button" class="btn btn-soft btn-sm" data-action="sentry-trigger" data-scenario="finance_iban_sync_error">
+                2. Finance IBAN Error
             </button>
-            <button type="button" class="btn btn-primary" data-action="sentry-trigger" data-scenario="paper_check_manuscript_exception">
-                3. Paper-Check Crash (Manuscript + JWT)
+            <button type="button" class="btn btn-ink btn-sm" data-action="sentry-trigger" data-scenario="paper_check_manuscript_exception">
+                3. Paper-Check Manuscript Crash
             </button>
         </div>
     </div>
@@ -62,7 +61,7 @@ $canaryMatches = is_int($dbAudit['canary_matches'] ?? null) ? $dbAudit['canary_m
 
     <div class="subpanel-header">
         <h3>Recent Redacted EU Sentry Events</h3>
-        <span class="pill pill-eu">Region: de.sentry.io (Frankfurt) · 30-Day TTL</span>
+        <span class="pill pill-eu">de.sentry.io (Frankfurt) · 30-Day TTL</span>
     </div>
     <div class="table-scroll">
         <table class="data-table">
@@ -80,11 +79,11 @@ $canaryMatches = is_int($dbAudit['canary_matches'] ?? null) ? $dbAudit['canary_m
                 <?php foreach ($sentryEvents as $evt): ?>
                     <?php if (is_array($evt)): ?>
                     <tr>
-                        <td><code><?= e(is_string($evt['event_id'] ?? null) ? $evt['event_id'] : '') ?></code></td>
-                        <td><code><?= e(is_string($evt['service_slug'] ?? null) ? $evt['service_slug'] : '') ?></code></td>
-                        <td><code><?= e(is_string($evt['exception_class'] ?? null) ? $evt['exception_class'] : '') ?></code></td>
+                        <td class="cell-nowrap"><code><?= e(is_string($evt['event_id'] ?? null) ? $evt['event_id'] : '') ?></code></td>
+                        <td class="cell-nowrap"><code><?= e(is_string($evt['service_slug'] ?? null) ? $evt['service_slug'] : '') ?></code></td>
+                        <td class="cell-nowrap"><code><?= e(is_string($evt['exception_class'] ?? null) ? $evt['exception_class'] : '') ?></code></td>
                         <td><?= e(is_string($evt['sanitized_message'] ?? null) ? $evt['sanitized_message'] : '') ?></td>
-                        <td><strong><?= e((string) (is_int($evt['redactions_applied'] ?? null) ? $evt['redactions_applied'] : 0)) ?></strong></td>
+                        <td class="cell-nowrap"><strong><?= e((string) (is_int($evt['redactions_applied'] ?? null) ? $evt['redactions_applied'] : 0)) ?></strong></td>
                     </tr>
                     <?php endif; ?>
                 <?php endforeach; ?>

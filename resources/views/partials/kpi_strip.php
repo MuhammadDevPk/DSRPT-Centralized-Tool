@@ -21,13 +21,13 @@ $healthStateClass = $healthy === $total ? 'kpi-healthy' : 'kpi-alert';
 ?>
 <section class="kpi-strip" aria-label="Executive stabilization metrics">
     <article class="kpi-card <?= e($healthStateClass) ?>" id="kpi-card-services">
-        <p class="kpi-label">Monitored DSRPT Tools</p>
+        <p class="kpi-label">Monitored Tools</p>
         <p class="kpi-value" id="kpi-services-ratio"><?= e((string) $healthy . ' / ' . (string) $total) ?></p>
-        <p class="kpi-sub" id="kpi-services-sub">All 4 live journals &amp; OJS untouched</p>
+        <p class="kpi-sub kpi-sub-ok" id="kpi-services-sub">4 live journals &amp; OJS untouched</p>
     </article>
 
     <article class="kpi-card kpi-healthy" id="kpi-card-sara">
-        <p class="kpi-label"><?= e($founderName) ?>'s Inbox Interruptions</p>
+        <p class="kpi-label"><?= e($founderName) ?>'s Interruptions</p>
         <p class="kpi-value" id="kpi-sara-interruptions"><?= e((string) $saraInterruptions) ?></p>
         <p class="kpi-sub" id="kpi-maintainer-alerts" data-maintainer="<?= e($maintainerName) ?>">
             Maintainer (<?= e($maintainerName) ?>) handled <?= e((string) $maintainerAlerts) ?> alert(s) in 24h
@@ -41,8 +41,8 @@ $healthStateClass = $healthy === $total ? 'kpi-healthy' : 'kpi-alert';
     </article>
 
     <article class="kpi-card <?= e($auditClean ? 'kpi-healthy' : 'kpi-alert') ?>" id="kpi-card-audit">
-        <p class="kpi-label">Live Canary DB Proof</p>
+        <p class="kpi-label">Canary DB Proof</p>
         <p class="kpi-value" id="kpi-canary-matches"><?= e((string) $canaryMatches . ' leaks') ?></p>
-        <p class="kpi-sub" id="kpi-audit-sub">0 Tier 2 PII / 0 Tier 3 manuscripts stored</p>
+        <p class="kpi-sub" id="kpi-audit-sub">0 PII &amp; 0 manuscripts stored</p>
     </article>
 </section>

@@ -62,7 +62,8 @@ final class ViewRenderingAndPurityTest extends TestCase
         $this->assertStringContainsString('Days 1-3', $html);
         $this->assertStringContainsString('Maintainer (Malik)', $html);
         $this->assertStringContainsString('8/8 DSRPT services healthy across EU monitors', $html);
-        $this->assertStringContainsString('id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" tabindex="0"', $html);
+        $this->assertStringContainsString('id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" tabindex="0"', $html);
+        $this->assertStringContainsString('id="panel-alerts" role="tabpanel" aria-labelledby="tab-alerts" hidden="until-found"', $html);
 
         preg_match_all('/\bid="([^"]+)"/', $html, $idMatches);
         $ids = $idMatches[1];

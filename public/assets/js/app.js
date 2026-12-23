@@ -6,6 +6,15 @@
     const liveStatus = document.getElementById('live-status');
     let toastTimer = null;
 
+    const TOUR_STEPS = [
+        { panel: 'panel-overview', label: 'Step 1 of 5 · Overview & 8 monitored tools — try a timeout or jump ahead.', nextLabel: 'Next: AI Switchboard →' },
+        { panel: 'panel-ai', label: 'Step 2 of 5 · Stateless EU AI switchboard — test 404 failover & 1-dropdown swap.', nextLabel: 'Next: EU Sentry →' },
+        { panel: 'panel-sentry', label: 'Step 3 of 5 · EU Sentry Frankfurt — see raw PII blocked before storage.', nextLabel: 'Next: Alerts & Digest →' },
+        { panel: 'panel-alerts', label: 'Step 4 of 5 · Maintainer-first routing — Sara stays at 0 interruptions.', nextLabel: 'Next: Roadmap & DSGVO →' },
+        { panel: 'panel-roadmap', label: 'Step 5 of 5 · Weeks 1–2 plan & German DSGVO / EU AI Act readiness.', nextLabel: 'Restart: Overview ↺' },
+    ];
+    let currentTourIndex = 0;
+
     function announce(message) {
         if (liveStatus) {
             liveStatus.textContent = '';
@@ -88,13 +97,14 @@
         if (!kpis) {
             return;
         }
+        const allHealthy = kpis.healthy_services === kpis.total_services;
         const ratio = document.getElementById('kpi-services-ratio');
         const servicesCard = document.getElementById('kpi-card-services');
         if (ratio) {
             ratio.textContent = String(kpis.healthy_services) + ' / ' + String(kpis.total_services);
         }
         if (servicesCard) {
-            servicesCard.className = 'kpi-card ' + (kpis.healthy_services === kpis.total_services ? 'kpi-healthy' : 'kpi-alert');
+            servicesCard.className = 'kpi-card ' + (allHealthy ? 'kpi-healthy' : 'kpi-alert');
         }
         const sara = document.getElementById('kpi-sara-interruptions');
         if (sara) {
@@ -108,6 +118,18 @@
         const activeModel = document.getElementById('kpi-active-model');
         if (activeModel) {
             activeModel.textContent = String(kpis.active_ai_model);
+        }
+        const topHealthPill = document.getElementById('topbar-health-pill');
+        const topHealthText = document.getElementById('topbar-health-text');
+        if (topHealthPill) {
+            topHealthPill.className = 'live-status-pill ' + (allHealthy ? 'live-pill-ok' : 'live-pill-alert');
+        }
+        if (topHealthText) {
+            topHealthText.textContent = String(kpis.healthy_services) + '/' + String(kpis.total_services) + ' tools healthy · EU-only';
+        }
+        const topSaraMeta = document.getElementById('topbar-sara-meta');
+        if (topSaraMeta) {
+            topSaraMeta.textContent = String(kpis.sara_interruptions) + ' interruptions';
         }
         renderAuditMetrics(kpis.db_audit);
     }
@@ -142,29 +164,42 @@
             return;
         }
         services.forEach((svc) => {
-            const card = document.querySelector('[data-service-slug="' + CSS.escape(String(svc.slug)) + '"]');
-            if (!card) {
-                return;
+            const slugEscaped = CSS.escape(String(svc.slug));
+            const card = document.querySelector('[data-service-slug="' + slugEscaped + '"]');
+            if (card) {
+                card.className = 'service-card status-' + String(svc.status);
+                const badge = card.querySelector('[data-field="status-badge"]');
+                if (badge) {
+                    badge.className = 'badge badge-' + String(svc.status);
+                    badge.textContent = String(svc.status_label);
+                }
+                const msg = card.querySelector('[data-field="summary-note"]');
+                if (msg) {
+                    msg.textContent = String(svc.summary_note);
+                }
+                const httpEl = card.querySelector('[data-field="http-cadence"]');
+                if (httpEl) {
+                    const code = Number(svc.http_status) > 0 ? 'HTTP ' + String(svc.http_status) : 'TIMEOUT';
+                    httpEl.textContent = code + ' · ' + String(svc.heartbeat_interval_min) + 'm';
+                }
+                const syncedEl = card.querySelector('[data-field="sync-count"]');
+                if (syncedEl && Number(svc.sync_expected_count) > 0) {
+                    syncedEl.textContent = String(svc.sync_processed_count) + ' / ' + String(svc.sync_expected_count)
+                        + ' (' + String(svc.sync_duration_sec) + 's)';
+                }
             }
-            card.className = 'service-card status-' + String(svc.status);
-            const badge = card.querySelector('[data-field="status-badge"]');
-            if (badge) {
-                badge.className = 'badge badge-' + String(svc.status);
-                badge.textContent = String(svc.status_label);
-            }
-            const msg = card.querySelector('[data-field="summary-note"]');
-            if (msg) {
-                msg.textContent = String(svc.summary_note);
-            }
-            const httpEl = card.querySelector('[data-field="http-cadence"]');
-            if (httpEl) {
-                const code = Number(svc.http_status) > 0 ? 'HTTP ' + String(svc.http_status) : 'TIMEOUT';
-                httpEl.textContent = code + ' · every ' + String(svc.heartbeat_interval_min) + 'm';
-            }
-            const syncedEl = card.querySelector('[data-field="sync-count"]');
-            if (syncedEl && Number(svc.sync_expected_count) > 0) {
-                syncedEl.textContent = String(svc.sync_processed_count) + ' / ' + String(svc.sync_expected_count)
-                    + ' (' + String(svc.sync_duration_sec) + 's)';
+            const channelRow = document.querySelector('[data-channel-slug="' + slugEscaped + '"]');
+            if (channelRow) {
+                const stateSpan = channelRow.querySelector('[data-field="channel-state"]');
+                if (stateSpan) {
+                    stateSpan.className = 'channel-state channel-' + String(svc.status);
+                    const stateText = Number(svc.sync_expected_count) > 0
+                        ? String(svc.sync_processed_count) + '/' + String(svc.sync_expected_count) + ' synced'
+                        : (Number(svc.http_status) > 0 ? 'HTTP ' + String(svc.http_status) : 'Timeout');
+                    const dot = el('span', 'channel-dot');
+                    dot.setAttribute('aria-hidden', 'true');
+                    stateSpan.replaceChildren(dot, document.createTextNode(' ' + stateText));
+                }
             }
         });
     }
@@ -235,13 +270,13 @@
         }
         const rows = events.map((evt) => {
             const tr = el('tr');
-            const tdId = el('td');
+            const tdId = el('td', 'cell-nowrap');
             tdId.appendChild(el('code', '', evt.event_id));
-            const tdSvc = el('td');
+            const tdSvc = el('td', 'cell-nowrap');
             tdSvc.appendChild(el('code', '', evt.service_slug));
-            const tdCls = el('td');
+            const tdCls = el('td', 'cell-nowrap');
             tdCls.appendChild(el('code', '', evt.exception_class));
-            const tdCount = el('td');
+            const tdCount = el('td', 'cell-nowrap');
             tdCount.appendChild(el('strong', '', evt.redactions_applied));
             tr.append(tdId, tdSvc, tdCls, el('td', '', evt.sanitized_message), tdCount);
             return tr;
@@ -254,13 +289,13 @@
         if (alertsTbody && Array.isArray(dashboard.alerts)) {
             const rows = dashboard.alerts.map((alert) => {
                 const tr = el('tr');
-                const tdRole = el('td');
+                const tdRole = el('td', 'cell-nowrap');
                 tdRole.appendChild(el('strong', '', alert.routed_to));
-                const tdChan = el('td');
+                const tdChan = el('td', 'cell-nowrap');
                 tdChan.appendChild(el('code', '', alert.channel_label || alert.channel));
-                const tdSvc = el('td');
+                const tdSvc = el('td', 'cell-nowrap');
                 tdSvc.appendChild(el('code', '', alert.service_slug));
-                const tdSara = el('td');
+                const tdSara = el('td', 'cell-nowrap');
                 tdSara.appendChild(el('span', 'badge badge-healthy', 'No (0)'));
                 tr.append(tdRole, tdChan, tdSvc, el('td', '', alert.summary), tdSara);
                 return tr;
@@ -306,6 +341,130 @@
         renderAiGateway(dashboard.ai_gateway);
         renderSentryEvents(dashboard.sentry_events);
         renderMaintainerAndDigest(dashboard);
+    }
+
+    function syncSidebarAndTour(panelId) {
+        document.querySelectorAll('.sidebar-link[data-tab-jump]').forEach((btn) => {
+            btn.classList.toggle('is-active', btn.getAttribute('data-tab-jump') === panelId);
+        });
+        const idx = TOUR_STEPS.findIndex((s) => s.panel === panelId);
+        if (idx >= 0) {
+            currentTourIndex = idx;
+            const stepText = document.getElementById('tour-step-text');
+            const nextBtn = document.getElementById('btn-tour-next');
+            const prevBtn = document.getElementById('btn-tour-prev');
+            if (stepText) {
+                stepText.textContent = TOUR_STEPS[idx].label;
+            }
+            if (nextBtn) {
+                nextBtn.textContent = TOUR_STEPS[idx].nextLabel;
+            }
+            if (prevBtn) {
+                prevBtn.disabled = idx === 0;
+            }
+        }
+    }
+
+    function wireTabs() {
+        const container = document.querySelector('[data-tabs]');
+        if (!container) {
+            return;
+        }
+        const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+        const panels = Array.from(container.querySelectorAll('[role="tabpanel"]'));
+
+        function selectTab(nextTab, moveFocus) {
+            const panelId = nextTab.getAttribute('data-panel');
+            tabs.forEach((tab) => {
+                const selected = tab === nextTab;
+                tab.setAttribute('aria-selected', selected ? 'true' : 'false');
+                tab.tabIndex = selected ? 0 : -1;
+            });
+            panels.forEach((panel) => {
+                if (panel.id === panelId) {
+                    panel.hidden = false;
+                    panel.tabIndex = 0;
+                } else {
+                    panel.hidden = 'until-found';
+                    panel.removeAttribute('tabindex');
+                }
+            });
+            if (panelId) {
+                syncSidebarAndTour(panelId);
+            }
+            nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            if (moveFocus) {
+                nextTab.focus();
+            }
+        }
+
+        function jumpToPanel(panelId, scrollFrame) {
+            const owner = tabs.find((tab) => tab.getAttribute('data-panel') === panelId);
+            if (!owner) {
+                return;
+            }
+            selectTab(owner, false);
+            if (scrollFrame) {
+                const main = document.getElementById('main-content');
+                if (main) {
+                    main.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }
+        }
+
+        tabs.forEach((tab, index) => {
+            tab.addEventListener('click', () => selectTab(tab, false));
+            tab.addEventListener('keydown', (event) => {
+                let targetIndex = null;
+                if (event.key === 'ArrowRight') {
+                    targetIndex = (index + 1) % tabs.length;
+                } else if (event.key === 'ArrowLeft') {
+                    targetIndex = (index - 1 + tabs.length) % tabs.length;
+                } else if (event.key === 'Home') {
+                    targetIndex = 0;
+                } else if (event.key === 'End') {
+                    targetIndex = tabs.length - 1;
+                }
+                if (targetIndex !== null) {
+                    event.preventDefault();
+                    selectTab(tabs[targetIndex], true);
+                }
+            });
+        });
+
+        panels.forEach((panel) => {
+            panel.addEventListener('beforematch', () => {
+                const owner = tabs.find((tab) => tab.getAttribute('data-panel') === panel.id);
+                if (owner) {
+                    selectTab(owner, false);
+                }
+            });
+        });
+
+        document.addEventListener('click', (event) => {
+            const jumpBtn = event.target instanceof Element ? event.target.closest('[data-tab-jump]') : null;
+            if (jumpBtn instanceof HTMLElement) {
+                const targetPanel = jumpBtn.getAttribute('data-tab-jump');
+                if (targetPanel) {
+                    const shouldScroll = jumpBtn.closest('.hero-header') !== null;
+                    jumpToPanel(targetPanel, shouldScroll);
+                }
+                return;
+            }
+            const actionBtn = event.target instanceof Element ? event.target.closest('[data-action]') : null;
+            if (!(actionBtn instanceof HTMLButtonElement)) {
+                return;
+            }
+            if (actionBtn.dataset.action === 'tour-next') {
+                const nextIdx = (currentTourIndex + 1) % TOUR_STEPS.length;
+                jumpToPanel(TOUR_STEPS[nextIdx].panel, false);
+            } else if (actionBtn.dataset.action === 'tour-prev') {
+                const prevIdx = Math.max(0, currentTourIndex - 1);
+                jumpToPanel(TOUR_STEPS[prevIdx].panel, false);
+            }
+        });
+
+        syncSidebarAndTour('panel-overview');
     }
 
     function wireActions() {
@@ -389,64 +548,6 @@
                     announce(msg);
                 }
             }
-        });
-    }
-
-    function wireTabs() {
-        document.querySelectorAll('[data-tabs]').forEach((container) => {
-            const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
-            const panels = Array.from(container.querySelectorAll('[role="tabpanel"]'));
-
-            function selectTab(nextTab, moveFocus) {
-                const panelId = nextTab.getAttribute('data-panel');
-                tabs.forEach((tab) => {
-                    const selected = tab === nextTab;
-                    tab.setAttribute('aria-selected', selected ? 'true' : 'false');
-                    tab.tabIndex = selected ? 0 : -1;
-                });
-                panels.forEach((panel) => {
-                    if (panel.id === panelId) {
-                        panel.hidden = false;
-                        panel.tabIndex = 0;
-                    } else {
-                        panel.hidden = 'until-found';
-                        panel.removeAttribute('tabindex');
-                    }
-                });
-                nextTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-                if (moveFocus) {
-                    nextTab.focus();
-                }
-            }
-
-            tabs.forEach((tab, index) => {
-                tab.addEventListener('click', () => selectTab(tab, false));
-                tab.addEventListener('keydown', (event) => {
-                    let targetIndex = null;
-                    if (event.key === 'ArrowRight') {
-                        targetIndex = (index + 1) % tabs.length;
-                    } else if (event.key === 'ArrowLeft') {
-                        targetIndex = (index - 1 + tabs.length) % tabs.length;
-                    } else if (event.key === 'Home') {
-                        targetIndex = 0;
-                    } else if (event.key === 'End') {
-                        targetIndex = tabs.length - 1;
-                    }
-                    if (targetIndex !== null) {
-                        event.preventDefault();
-                        selectTab(tabs[targetIndex], true);
-                    }
-                });
-            });
-
-            panels.forEach((panel) => {
-                panel.addEventListener('beforematch', () => {
-                    const owner = tabs.find((tab) => tab.getAttribute('data-panel') === panel.id);
-                    if (owner) {
-                        selectTab(owner, false);
-                    }
-                });
-            });
         });
     }
 

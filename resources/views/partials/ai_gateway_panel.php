@@ -25,13 +25,12 @@ $zdrHelp = is_string($glossary['eu_openai_zdr'] ?? null)
     ? $glossary['eu_openai_zdr']
     : 'eu.api.openai.com with "store": false routes requests to OpenAI\'s EU endpoint without storing prompts or training models (paired with a signed OpenAI API DPA).';
 ?>
-<section id="module-ai-gateway" class="panel panel-featured" aria-labelledby="heading-ai-gateway">
-    <div class="panel-header">
+<section id="module-ai-gateway" aria-labelledby="heading-ai-gateway">
+    <div class="section-head-row">
         <div>
-            <p class="section-eyebrow">Module 2 · Centerpiece — Stateless EU AI Router &amp; Switchboard</p>
-            <h2 id="heading-ai-gateway">One Switchboard Instead of Editing 8 Scripts</h2>
-            <p class="panel-subtitle">
-                Tools call one tiny stateless EU proxy instead of hardcoding OpenAI model IDs. A retired model auto-fails over with zero staff downtime — and one dropdown updates every tool at once.
+            <h2 id="heading-ai-gateway">Central EU AI Switchboard</h2>
+            <p class="section-sub">
+                One stateless proxy instead of editing 8 scripts. Retired models auto-fail over with zero downtime — and one dropdown swaps every connected tool at once.
             </p>
         </div>
         <div class="policy-badges">
@@ -76,9 +75,9 @@ $zdrHelp = is_string($glossary['eu_openai_zdr'] ?? null)
             </div>
 
             <div class="control-card">
-                <h3>A. Simulate Discontinued OpenAI Model (HTTP 404)</h3>
+                <h3>A. Simulate Discontinued Model (HTTP 404)</h3>
                 <p class="muted">
-                    Triggers an upstream <code>404 model_not_found</code> on the selected tool, catches it in the EU router, retries on backup immediately, and sends one alert to the Maintainer.
+                    Catches upstream <code>404 model_not_found</code>, retries immediately on the hot EU backup, and sends one alert to the Maintainer.
                 </p>
                 <div class="inline-form">
                     <label for="ai-tool-select">Calling Tool</label>
@@ -92,15 +91,15 @@ $zdrHelp = is_string($glossary['eu_openai_zdr'] ?? null)
                         <?php endforeach; ?>
                     </select>
                     <button type="button" class="btn btn-warning" id="btn-ai-failover" data-action="ai-failover">
-                        Simulate Retired Model 404 → Auto-Failover
+                        Simulate 404 → Auto-Failover
                     </button>
                 </div>
             </div>
 
             <div class="control-card">
-                <h3>B. 1-Dropdown Global Model Swap (0 Script Edits)</h3>
+                <h3>B. 1-Dropdown Global Swap (0 Script Edits)</h3>
                 <p class="muted">
-                    Updates Netlify Paper-Check, Master Papers Sheet, and Editorial Reminders simultaneously and records verification metadata pings.
+                    Updates Netlify Paper-Check, Master Papers Sheet, and Editorial Reminders simultaneously with verification pings.
                 </p>
                 <div class="inline-form">
                     <label for="ai-model-select">Approved EU Model</label>
@@ -117,7 +116,7 @@ $zdrHelp = is_string($glossary['eu_openai_zdr'] ?? null)
                             </option>
                         <?php endforeach; ?>
                     </select>
-                    <button type="button" class="btn btn-primary" id="btn-ai-swap" data-action="ai-swap">
+                    <button type="button" class="btn btn-ink" id="btn-ai-swap" data-action="ai-swap">
                         Swap Model Globally
                     </button>
                 </div>
@@ -153,11 +152,11 @@ $zdrHelp = is_string($glossary['eu_openai_zdr'] ?? null)
 
         <div class="ai-logs-col">
             <div class="subpanel-header">
-                <h3>Stateless EU Gateway Log (Metadata Only)</h3>
-                <span class="pill pill-calm">0 Prompts · 0 Manuscripts Logged</span>
+                <h3>Stateless EU Gateway Log</h3>
+                <span class="pill pill-calm">Metadata Only · 0 Prompts Stored</span>
             </div>
             <div class="table-scroll">
-                <table class="data-table">
+                <table class="data-table data-table-nowrap">
                     <caption class="visually-hidden">Recent stateless EU AI gateway metadata logs</caption>
                     <thead>
                         <tr>

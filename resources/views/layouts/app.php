@@ -30,10 +30,10 @@ $loadAppJs = ($data['load_app_js'] ?? true) === true;
     <footer class="site-footer">
         <div class="container footer-inner">
             <p class="footer-note">
-                DSRPT UG (Berlin) · Phase 1 Stabilization Blueprint · 100% Simulated Tier 0–1 Metadata Only · Zero Live Systems or Manuscripts Touched
+                DSRPT UG (Berlin) · Phase 1 Stabilization Blueprint · 100% Simulated Tier 0–1 Metadata Only · Zero Live Systems Touched
             </p>
             <p class="footer-meta">
-                System fonts only (0 external CDNs) · SQLite WAL per-session isolation · Auto-prunes inactive demos after 30 min
+                Zero external fonts or CDNs · Isolated SQLite WAL session · Auto-prunes inactive demos after 30 min
             </p>
         </div>
     </footer>
